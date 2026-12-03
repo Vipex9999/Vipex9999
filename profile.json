@@ -1,0 +1,46 @@
+{
+  "_hilfe": [
+    "Alle Inhalte des Profils stehen hier. Nach einer Änderung baut der Workflow automatisch neu (oder lokal: python generator/build.py).",
+    "projects.auto = true: jedes öffentliche eigene Repo bekommt automatisch eine Karte (neueste zuerst), Forks nur mit include_forks.",
+    "projects.pinned: diese Repos kommen zuerst, in genau dieser Reihenfolge, auch wenn sie Forks sind. tagline/meta/badge sind optional.",
+    "projects.hide: Repos, die nie als Karte erscheinen sollen. projects.max: höchstens so viele Karten.",
+    "Texte: *so* wird gold. Zeilen in whoami höchstens ca. 40 Zeichen, damit sie nicht ins ASCII-Objekt laufen."
+  ],
+  "login": "Vipex9999",
+  "name": "VpexZ",
+  "projects": {
+    "auto": true,
+    "include_forks": false,
+    "max": 6,
+    "hide": ["Vipex9999"],
+    "pinned": [
+      {
+        "repo": "void-code",
+        "tagline": "T3 Code, souped up: an extension system and a built-in Token Optimizer for Claude Code. Rebuilt and tested on every stable release.",
+        "badge": "own project",
+        "meta": "built on t3code · windows x64"
+      },
+      {
+        "repo": "capri-desktop",
+        "tagline": "Capri, a Project Capricorn construct living on your desktop and narrating what Claude Code is doing.",
+        "meta": "desktop companion"
+      }
+    ]
+  },
+  "whoami": [
+    "*VpexZ* · dev / tinkerer / night shift",
+    "builds: desktop apps · android · games",
+    "side quest: professional napper"
+  ],
+  "motto": [
+    "life is valuable,",
+    "so waste it *sparingly.*"
+  ],
+  "stack": {
+    "lang/": ["python", "kotlin", "typescript", "javascript", "java", "c++", "c#", "gdscript"],
+    "engines/": ["godot 4", "unity", "webgl2", "electron"],
+    "builds/": ["desktop apps", "android", "minecraft mods", "games", "wallpapers"],
+    "ai/": ["claude code", "agents", "mcp", "token optimizer"],
+    "tools/": ["git", "github actions", "ffmpeg", "numpy", "obsidian"]
+  }
+}

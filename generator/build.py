@@ -4,7 +4,8 @@ Nur Python-Standardbibliothek -> läuft lokal und in GitHub Actions.
   python generator/build.py            # holt Live-Daten (GITHUB_TOKEN oder `gh auth token`)
   python generator/build.py --offline  # nutzt generator/data/sample.json (zum Gestalten ohne Netz)
 
-Ausgabe: assets/header.svg, assets/card-<repo>.svg, assets/stack.svg, assets/activity.svg, assets/footer.svg
+Inhalte: profile.json (Projekte, Texte, Stack). Vorlage fürs README: generator/README.template.md
+Ausgabe: assets/header.svg, assets/card-<repo>.svg, assets/stack.svg, assets/activity.svg, assets/footer.svg, README.md
 """
 import datetime as dt
 import hashlib, json, math, os, random, subprocess, sys, urllib.request
@@ -15,47 +16,77 @@ DATA = os.path.join(HERE, "data")
 OUT = os.path.join(ROOT, "assets")
 LOGIN = "Vipex9999"
 
-# ------------------------------------------------------------------ Inhalte (hier pflegen)
-# Projekte für die Karten: Reihenfolge = Anzeige. Tagline überschreibt die Repo-Beschreibung.
-PROJECTS = [
-    {"repo": "void-code",
-     "tagline": "T3 Code, souped up: an extension system and a built-in Token Optimizer for Claude Code. Rebuilt and tested on every stable release.",
-     "badge": "own project", "meta": "built on t3code · windows x64"},
-    {"repo": "capri-desktop",
-     "tagline": "Capri, a Project Capricorn construct living on your desktop and narrating what Claude Code is doing.",
-     "meta": "desktop companion"},  # Fork -> Badge zeigt automatisch "fork"
-]
+# ------------------------------------------------------------------ Inhalte: kommen aus profile.json
+with open(os.path.join(ROOT, "profile.json"), encoding="utf-8") as _fh:
+    CFG = json.load(_fh)
+LOGIN = CFG.get("login", LOGIN)
+NAME = CFG.get("name", LOGIN)
+STACK = list(CFG.get("stack", {}).items())
 
-# Terminal-Seiten im Header: (Befehl, [(Zeilenteile)]). Zeilenteile = (Text, Farbe)
+
+def marked(text, base="w"):
+    """'so waste it *sparingly.*' -> [(text, farbe)]; *...* wird gold."""
+    out = []
+    for k, piece in enumerate(text.split("*")):
+        if piece:
+            out.append((piece, "g" if k % 2 else base))
+    return out
+
+
+def public_line(names, limit=34):
+    """Namen der öffentlichen Projekte, gekürzt mit '+N', damit die Zeile nie ins ASCII-Objekt läuft."""
+    if not names:
+        return "none yet"
+    shown = []
+    for n in names:
+        rest = len(names) - len(shown) - 1
+        cand = " · ".join(shown + [n]) + (f" +{rest}" if rest else "")
+        if shown and len(cand) > limit:
+            break
+        shown.append(n)
+    rest = len(names) - len(shown)
+    return " · ".join(shown) + (f" +{rest}" if rest else "")
+
+
+# Terminal-Seiten im Header: (Befehl, [Zeilen]); Zeile = [(Text, Farbe)]
 #   Farben: "w" weiß, "g" gold, "d" grau, "R" Schwärzungsbalken
 def header_pages(public_names):
-    pub = " · ".join(public_names[:2]) if public_names else "forks only"
+    motto = [[("    ", "w")] + marked(line) for line in CFG.get("motto", [])]
+    width = max((sum(len(t) for t, _ in l) for l in motto), default=20)
+    motto.append([(" " * max(4, width - len(NAME) - 2) + "— " + NAME, "d")])
     return [
-        ("whoami", [
-            [("[*] ", "d"), ("VpexZ", "g"), (" · dev / tinkerer / night shift", "w")],
-            [("[*] ", "d"), ("builds: desktop apps · android · games", "w")],
-            [("[*] ", "d"), ("side quest: professional napper", "w")],
-        ]),
+        ("whoami", [[("[*] ", "d")] + marked(line) for line in CFG.get("whoami", [])][:3]),
         ("git log --private", [
-            [("[*] ", "d"), ("public: ", "w"), (pub, "w")],
+            [("[*] ", "d"), ("public: ", "w"), (public_line(public_names), "w")],
             [("[*] ", "d"), ("private: ", "w"), ("████████", "R")],
             [("[!] ", "g"), ("status: CLASSIFIED", "w")],
         ]),
-        ("cat motto.txt", [
-            [("    life is valuable,", "w")],
-            [("    so waste it ", "w"), ("sparingly.", "g")],
-            [("                        — VpexZ", "d")],
-        ]),
+        ("cat motto.txt", motto[:3]),
     ]
 
 
-STACK = [
-    ("lang/", ["python", "kotlin", "typescript", "javascript", "java", "c++", "c#", "gdscript"]),
-    ("engines/", ["godot 4", "unity", "webgl2", "electron"]),
-    ("builds/", ["desktop apps", "android", "minecraft mods", "games", "wallpapers"]),
-    ("ai/", ["claude code", "agents", "mcp", "token optimizer"]),
-    ("tools/", ["git", "github actions", "ffmpeg", "numpy", "obsidian"]),
-]
+def select_projects(repos):
+    """Karten-Auswahl: erst 'pinned' (feste Reihenfolge), dann automatisch alle übrigen eigenen Repos."""
+    pc = CFG.get("projects", {})
+    hide = {h.lower() for h in pc.get("hide", [])}
+    chosen, seen = [], set()
+    for p in pc.get("pinned", []):
+        r = repos.get(p["repo"])
+        if not r:
+            print(f"übersprungen (nicht öffentlich/gefunden): {p['repo']}")
+            continue
+        chosen.append(dict(r, tagline=p.get("tagline") or r["description"], meta=p.get("meta"), badge=p.get("badge")))
+        seen.add(r["name"].lower())
+    if pc.get("auto", True):
+        for r in repos.values():          # schon nach letztem Push sortiert
+            if r["name"].lower() in seen or r["name"].lower() in hide:
+                continue
+            if r["fork"] and not pc.get("include_forks", False):
+                continue
+            chosen.append(dict(r, tagline=r["description"] or "no description yet.", meta=None, badge=None))
+            seen.add(r["name"].lower())
+    return chosen[: pc.get("max", 6)]
+
 
 # ------------------------------------------------------------------ Stil
 BG = "#050505"
@@ -427,14 +458,19 @@ def build_card(p, idx):
     parts.append(f'<path d="{" ".join(ec)}" fill="none" stroke="{GOLD}" stroke-width="1.4" stroke-opacity="0.85"/>')
     # Kopf
     parts.append(f'<text x="24" y="40" font-size="12" fill="{DIM}">~/</text>')
-    parts.append(f'<text class="b" x="{fnum(24 + 2 * 12 * CWE)}" y="40" font-size="18" fill="{GOLD}" filter="url(#glowS)">{esc(name)}</text>')
-    # Badge ehrlich halten: eigene Angabe > Fork-Hinweis > Release > "public"
-    tag = p.get("badge") or ("fork" if p.get("fork") else None) or p.get("release") or "public"
+    nfs = min(18.0, 250 / max(1, len(name)) / CWE)       # lange Namen kleiner setzen
+    parts.append(f'<text class="b" x="{fnum(24 + 2 * 12 * CWE)}" y="40" font-size="{fnum(nfs)}" fill="{GOLD}" filter="url(#glowS)">{esc(name)}</text>')
+    # Badge ehrlich halten: eigene Angabe > Fork-Hinweis > eigenes Projekt
+    tag = p.get("badge") or ("fork" if p.get("fork") else "own project")
     tw = len(tag) * 10.5 * CWE + 14
     parts.append(f'<rect x="{fnum(W - 24 - tw)}" y="25" width="{fnum(tw)}" height="20" rx="10" fill="none" stroke="#3a3a3a"/>'
                  f'<text x="{fnum(W - 24 - tw / 2)}" y="39" font-size="10.5" fill="{GREY}" text-anchor="middle">{esc(tag)}</text>')
     # Beschreibung
-    for i, line in enumerate(wrap(p["tagline"], 56)[:3]):
+    lines = wrap(p["tagline"], 56)
+    if len(lines) > 3:
+        lines = lines[:3]
+        lines[2] = lines[2][:53].rstrip() + "…"
+    for i, line in enumerate(lines):
         parts.append(f'<text x="24" y="{72 + i * 19}" font-size="12.5" fill="{WHITE}" fill-opacity="0.92">{esc(line)}</text>')
     # Fußzeile
     y = H - 26
@@ -448,6 +484,11 @@ def build_card(p, idx):
     if p.get("meta"):
         foot.append((p["meta"], DIM))
     foot.append((f"updated {ago(p['pushed'])}", DIM))
+    # Fußzeile darf nicht über den Rand laufen: zuerst die Meta-Angabe opfern
+    def foot_len(items):
+        return sum(len(t) for t, _ in items) + 3 * (len(items) - 1)
+    while foot_len(foot) > 56 and len(foot) > 2:
+        foot.pop(-2)
     for i, (t, c) in enumerate(foot):
         if i:
             parts.append(f'<text x="{fnum(x)}" y="{y}" font-size="11" fill="#444">·</text>')
@@ -465,18 +506,32 @@ def build_card(p, idx):
 def build_stack():
     W = 900
     lh = 30
-    H = 78 + len(STACK) * lh + 26
-    css = [SPARK_CSS]
-    parts = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="12" fill="{BG}" stroke="#262626"/>']
     fs = 14
     cw = fs * CWE
+    x_start, x_max = 28 + 15 * cw, W - 28
+    rows = []                         # (label oder None, [Wörter]) – lange Zeilen umbrechen
+    for label, words in STACK:
+        cur, x = [], x_start
+        for w in words:
+            if cur and x + len(w) * cw > x_max:
+                rows.append((label, cur)); label, cur, x = None, [], x_start
+            cur.append(w); x += (len(w) + 3) * cw
+        rows.append((label, cur))
+    H = 78 + len(rows) * lh + 26
+    css = [SPARK_CSS]
+    parts = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="12" fill="{BG}" stroke="#262626"/>']
     parts.append(f'<text class="b" x="28" y="40" font-size="{fs}" fill="{GREY}">└─$ <tspan fill="{WHITE}">tree ~/stack -L 2</tspan></text>')
     items = []
-    for r, (label, words) in enumerate(STACK):
+    last_label = max((k for k, (lb, _) in enumerate(rows) if lb), default=0)
+    for r, (label, words) in enumerate(rows):
         y = 80 + r * lh
-        branch = "└── " if r == len(STACK) - 1 else "├── "
+        if label:
+            branch = "└── " if r == last_label else "├── "
+        else:
+            branch = "    " if r > last_label else "│   "
         parts.append(f'<text x="28" y="{y}" font-size="{fs}" fill="#4a4a4a">{branch}</text>')
-        parts.append(f'<text class="b" x="{fnum(28 + 4 * cw)}" y="{y}" font-size="{fs}" fill="{GOLD}">{esc(label)}</text>')
+        if label:
+            parts.append(f'<text class="b" x="{fnum(28 + 4 * cw)}" y="{y}" font-size="{fs}" fill="{GOLD}">{esc(label)}</text>')
         x = 28 + 15 * cw
         for w in words:
             items.append((x, y, w))
@@ -698,21 +753,44 @@ def main():
             with open(sample, "w", encoding="utf-8") as fh:
                 json.dump(d, fh)
     os.makedirs(OUT, exist_ok=True)
-    proj_names = []
-    for i, p in enumerate(PROJECTS):
-        r = d["repos"].get(p["repo"])
-        if not r:
-            print(f"übersprungen (nicht öffentlich/gefunden): {p['repo']}")
-            continue
-        card = dict(r, tagline=p.get("tagline") or r["description"], meta=p.get("meta"), badge=p.get("badge"))
-        proj_names.append(p["repo"])
-        write(f"card-{p['repo']}.svg", build_card(card, i))
-    # Header nennt die öffentlichen Projekte in Karten-Reihenfolge
-    d["public_names"] = proj_names + [n for n in d["public_names"] if n not in proj_names]
+    cards = select_projects(d["repos"])
+    keep = set()
+    for i, card in enumerate(cards):
+        fn = f"card-{card['name']}.svg"
+        keep.add(fn)
+        write(fn, build_card(card, i))
+    for fn in os.listdir(OUT):            # Karten von Projekten, die nicht mehr gezeigt werden
+        if fn.startswith("card-") and fn not in keep:
+            os.remove(os.path.join(OUT, fn))
+            print(f"entfernt: {fn}")
+    # Header nennt zuerst die Projekte mit Karte, dann weitere öffentliche (ohne versteckte)
+    hide = {h.lower() for h in CFG.get("projects", {}).get("hide", [])}
+    names = [c["name"] for c in cards]
+    names += [n for n in d["public_names"] if n not in names and n.lower() not in hide]
+    d["public_names"] = names
     write("header.svg", build_header(d))
     write("stack.svg", build_stack())
     write("activity.svg", build_activity(d))
     write("footer.svg", build_footer())
+    write_readme(cards)
+
+
+def write_readme(cards):
+    def img(c):
+        alt = esc(f"{c['name']} — {c['tagline']}")
+        return (f'<a href="https://github.com/{LOGIN}/{c["name"]}"><img src="./assets/card-{c["name"]}.svg" '
+                f'width="49%" alt="{alt}"/></a>')
+    rows = [cards[k:k + 2] for k in range(0, len(cards), 2)]
+    block = "\n".join("\n".join(img(c) for c in row) for row in rows)
+    with open(os.path.join(HERE, "README.template.md"), encoding="utf-8") as fh:
+        tpl = fh.read()
+    out = (tpl.replace("{{cards}}", block)
+              .replace("{{name}}", esc(NAME))
+              .replace("{{stack_alt}}", esc(" · ".join(", ".join(ws) for _, ws in STACK)))
+              .replace("{{motto}}", esc(" ".join(CFG.get("motto", [])).replace("*", ""))))
+    with open(os.path.join(ROOT, "README.md"), "w", encoding="utf-8", newline="\n") as fh:
+        fh.write(out)
+    print("README.md: neu geschrieben")
 
 
 def write(name, svg):
