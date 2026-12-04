@@ -459,7 +459,7 @@ def build_card(p, idx):
     # Kopf
     parts.append(f'<text x="24" y="40" font-size="12" fill="{DIM}">~/</text>')
     nfs = min(18.0, 250 / max(1, len(name)) / CWE)       # lange Namen kleiner setzen
-    parts.append(f'<text class="b" x="{fnum(24 + 2 * 12 * CWE)}" y="40" font-size="{fnum(nfs)}" fill="{GOLD}" filter="url(#glowS)">{esc(name)}</text>')
+    parts.append(f'<text class="b" x="{fnum(24 + 2 * 12 * CWE)}" y="40" font-size="{fnum(nfs)}" fill="{GOLD}">{esc(name)}</text>')
     # Badge ehrlich halten: eigene Angabe > Fork-Hinweis > eigenes Projekt
     tag = p.get("badge") or ("fork" if p.get("fork") else "own project")
     tw = len(tag) * 10.5 * CWE + 14
@@ -716,7 +716,7 @@ def build_support(sc):
     x = 66
     fs = 15
     parts.append(f'<text class="b" x="{x}" y="33" font-size="{fs}">'
-                 f'<tspan fill="{GREY}">└─$ </tspan><tspan fill="{GOLD}" filter="url(#glowS)">{esc(cmd)}</tspan>'
+                 f'<tspan fill="{GREY}">└─$ </tspan><tspan fill="{GOLD}">{esc(cmd)}</tspan>'
                  + (f'<tspan fill="{WHITE}"> {esc(arg)}</tspan>' if arg else "") + '</text>')
     cur_x = x + (4 + len(cmd) + (len(arg) + 1 if arg else 0)) * fs * CWE + 3
     parts.append(f'<rect x="{fnum(cur_x)}" y="21" width="{fnum(fs * CWE)}" height="15" fill="{GOLD}" '
@@ -725,7 +725,7 @@ def build_support(sc):
         parts.append(f'<text x="{x}" y="55" font-size="11.5" fill="{DIM}">{esc(note)}</text>')
     # Pfeil rechts
     parts.append(f'<g style="animation:ar 1.6s ease-in-out infinite"><text class="b" x="{W - 30}" y="46" font-size="28" '
-                 f'fill="{GOLD}" text-anchor="end" filter="url(#glowS)">→</text></g>')
+                 f'fill="{GOLD}" text-anchor="end">→</text></g>')
     border = f"M12.5 0.5 H{W - 12.5} A12 12 0 0 1 {W - 0.5} 12.5 V{H - 12.5} A12 12 0 0 1 {W - 12.5} {H - 0.5} H12.5 A12 12 0 0 1 0.5 {H - 12.5} V12.5 A12 12 0 0 1 12.5 0.5 Z"
     parts.append(spark_on(border, 70, 8, width=1.5))
     title = f"{cmd} {arg}".strip() + (f" — {note}" if note else "")
