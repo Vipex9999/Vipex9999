@@ -5,7 +5,7 @@ Nur Python-Standardbibliothek -> läuft lokal und in GitHub Actions.
   python generator/build.py --offline  # nutzt generator/data/sample.json (zum Gestalten ohne Netz)
 
 Inhalte: profile.json (Projekte, Texte, Stack). Vorlage fürs README: generator/README.template.md
-Ausgabe: assets/header.svg, assets/card-<repo>.svg, assets/stack.svg, assets/activity.svg, assets/footer.svg, README.md
+Ausgabe: assets/header.svg, assets/card-<repo>.svg, assets/stack.svg, assets/activity.svg, assets/support.svg, assets/footer.svg, README.md
 """
 import datetime as dt
 import hashlib, json, math, os, random, subprocess, sys, urllib.request
@@ -687,6 +687,52 @@ def build_footer():
             + f"<defs>{GLOW_DEFS}</defs>" + "".join(parts) + "</svg>")
 
 
+# ------------------------------------------------------------------ Support-Knopf (profile.json -> support)
+def build_support(sc):
+    W, H = 560, 72
+    cmd = sc.get("command", "buy-me-a-coffee")
+    arg = sc.get("arg", "")
+    note = sc.get("note", "")
+    css = [SPARK_CSS,
+           "@keyframes st{0%{opacity:0;transform:translateY(3px)}40%{opacity:.9}100%{opacity:0;transform:translateY(-7px)}}"
+           "@keyframes ar{0%,100%{transform:translateX(0)}50%{transform:translateX(4px)}}"
+           "@keyframes cur{0%,49%{opacity:1}50%,100%{opacity:0}}"]
+    parts = [f'<rect x="0.5" y="0.5" width="{W - 1}" height="{H - 1}" rx="12" fill="{BG}" stroke="#2e2a20"/>']
+    b = 12
+    ec = []
+    for (x, y, sx, sy) in ((7, 7, 1, 1), (W - 7, 7, -1, 1), (W - 7, H - 7, -1, -1), (7, H - 7, 1, -1)):
+        ec.append(f"M{x} {y + sy * b} L{x} {y} L{x + sx * b} {y}")
+    parts.append(f'<path d="{" ".join(ec)}" fill="none" stroke="{GOLD}" stroke-width="1.4" stroke-opacity="0.85"/>')
+    # Tasse mit Dampf
+    cx, cy = 34, 44
+    parts.append(f'<g fill="none" stroke="{GOLD}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" filter="url(#glowS)">'
+                 f'<path d="M{cx - 11} {cy - 10} H{cx + 9} V{cy + 2} A8 8 0 0 1 {cx + 1} {cy + 10} H{cx - 3} A8 8 0 0 1 {cx - 11} {cy + 2} Z"/>'
+                 f'<path d="M{cx + 9} {cy - 6} H{cx + 12} A4 4 0 0 1 {cx + 12} {cy + 2} H{cx + 9}"/>'
+                 f'<path d="M{cx - 14} {cy + 14} H{cx + 12}" stroke-opacity="0.6"/></g>')
+    for k, dx in enumerate((-6, -1, 4)):
+        parts.append(f'<path d="M{cx + dx} {cy - 15} q-2 -3 0 -6 q2 -3 0 -6" fill="none" stroke="{WHITE}" stroke-width="1.2" '
+                     f'stroke-linecap="round" style="opacity:0;animation:st 2.4s ease-out {k * 0.8:.1f}s infinite"/>')
+    # Befehl
+    x = 66
+    fs = 15
+    parts.append(f'<text class="b" x="{x}" y="33" font-size="{fs}">'
+                 f'<tspan fill="{GREY}">└─$ </tspan><tspan fill="{GOLD}" filter="url(#glowS)">{esc(cmd)}</tspan>'
+                 + (f'<tspan fill="{WHITE}"> {esc(arg)}</tspan>' if arg else "") + '</text>')
+    cur_x = x + (4 + len(cmd) + (len(arg) + 1 if arg else 0)) * fs * CWE + 3
+    parts.append(f'<rect x="{fnum(cur_x)}" y="21" width="{fnum(fs * CWE)}" height="15" fill="{GOLD}" '
+                 f'style="animation:cur 1.1s steps(1) infinite"/>')
+    if note:
+        parts.append(f'<text x="{x}" y="55" font-size="11.5" fill="{DIM}">{esc(note)}</text>')
+    # Pfeil rechts
+    parts.append(f'<g style="animation:ar 1.6s ease-in-out infinite"><text class="b" x="{W - 30}" y="46" font-size="28" '
+                 f'fill="{GOLD}" text-anchor="end" filter="url(#glowS)">→</text></g>')
+    border = f"M12.5 0.5 H{W - 12.5} A12 12 0 0 1 {W - 0.5} 12.5 V{H - 12.5} A12 12 0 0 1 {W - 12.5} {H - 0.5} H12.5 A12 12 0 0 1 0.5 {H - 12.5} V12.5 A12 12 0 0 1 12.5 0.5 Z"
+    parts.append(spark_on(border, 70, 8, width=1.5))
+    title = f"{cmd} {arg}".strip() + (f" — {note}" if note else "")
+    return (svg_open(W, H, title, font_css() + "".join(css))
+            + f"<defs>{GLOW_DEFS}</defs>" + "".join(parts) + "</svg>")
+
+
 # ------------------------------------------------------------------ Daten
 QUERY = """
 query($login:String!){ user(login:$login){ createdAt
@@ -772,10 +818,16 @@ def main():
     write("stack.svg", build_stack())
     write("activity.svg", build_activity(d))
     write("footer.svg", build_footer())
-    write_readme(cards)
+    support = CFG.get("support") or {}
+    if support.get("url"):
+        write("support.svg", build_support(support))
+    elif os.path.exists(os.path.join(OUT, "support.svg")):
+        os.remove(os.path.join(OUT, "support.svg"))
+        print("entfernt: support.svg")
+    write_readme(cards, support)
 
 
-def write_readme(cards):
+def write_readme(cards, support=None):
     def img(c):
         alt = esc(f"{c['name']} — {c['tagline']}")
         return (f'<a href="https://github.com/{LOGIN}/{c["name"]}"><img src="./assets/card-{c["name"]}.svg" '
@@ -784,7 +836,12 @@ def write_readme(cards):
     block = "\n".join("\n".join(img(c) for c in row) for row in rows)
     with open(os.path.join(HERE, "README.template.md"), encoding="utf-8") as fh:
         tpl = fh.read()
+    sup = ""
+    if support and support.get("url"):
+        alt = esc((f"{support.get('command', '')} {support.get('arg', '')}".strip() + " — " + support.get("note", "")).strip(" —"))
+        sup = f'<a href="{esc(support["url"])}"><img src="./assets/support.svg" width="62%" alt="{alt}"/></a>'
     out = (tpl.replace("{{cards}}", block)
+              .replace("{{support}}", sup)
               .replace("{{name}}", esc(NAME))
               .replace("{{stack_alt}}", esc(" · ".join(", ".join(ws) for _, ws in STACK)))
               .replace("{{motto}}", esc(" ".join(CFG.get("motto", [])).replace("*", ""))))

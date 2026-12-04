@@ -12,6 +12,8 @@
 
 <img src="./assets/activity.svg" width="100%" alt="contribution activity of the last 365 days"/>
 
+<a href="https://buymeacoffee.com/vpexz"><img src="./assets/support.svg" width="62%" alt="buy-me-a-coffee --for vpexz — fuel the night shift · every coffee means a lot, thank you"/></a>
+
 <img src="./assets/footer.svg" width="100%" alt="[ vpex // void ] EOF"/>
 
 <sub><i>life is valuable, so waste it sparingly.</i></sub>

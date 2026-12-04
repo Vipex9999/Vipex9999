@@ -4,6 +4,7 @@
     "projects.auto = true: jedes öffentliche eigene Repo bekommt automatisch eine Karte (neueste zuerst), Forks nur mit include_forks.",
     "projects.pinned: diese Repos kommen zuerst, in genau dieser Reihenfolge, auch wenn sie Forks sind. tagline/meta/badge sind optional.",
     "projects.hide: Repos, die nie als Karte erscheinen sollen. projects.max: höchstens so viele Karten.",
+    "support: Knopf über dem Footer (url leer oder Block löschen = kein Knopf). command/arg/note sind die Texte darauf.",
     "Texte: *so* wird gold. Zeilen in whoami höchstens ca. 40 Zeichen, damit sie nicht ins ASCII-Objekt laufen."
   ],
   "login": "Vipex9999",
@@ -26,6 +27,12 @@
         "meta": "desktop companion"
       }
     ]
+  },
+  "support": {
+    "url": "https://buymeacoffee.com/vpexz",
+    "command": "buy-me-a-coffee",
+    "arg": "--for vpexz",
+    "note": "fuel the night shift · every coffee means a lot, thank you"
   },
   "whoami": [
     "*VpexZ* · dev / tinkerer / night shift",
