@@ -6,7 +6,7 @@
 <br/>
 
 <a href="https://github.com/Vipex9999/void-code"><img src="./assets/card-void-code.svg" width="49%" alt="void-code — T3 Code, souped up: an extension system and a built-in Token Optimizer for Claude Code. Rebuilt and tested on every stable release."/></a>
-<a href="https://github.com/Vipex9999/capri-desktop"><img src="./assets/card-capri-desktop.svg" width="49%" alt="capri-desktop — Capri, a Project Capricorn construct living on your desktop and narrating what Claude Code is doing."/></a>
+<a href="https://github.com/Vipex9999/SweepTok"><img src="./assets/card-SweepTok.svg" width="49%" alt="SweepTok — Clean up your Windows PC one card at a time: scroll through what takes up space, mark what can go, confirm once."/></a>
 
 <img src="./assets/stack.svg" width="100%" alt="stack: python, kotlin, typescript, javascript, java, c++, c#, gdscript · godot 4, unity, webgl2, electron · desktop apps, android, minecraft mods, games, wallpapers · claude code, agents, mcp, token optimizer · git, github actions, ffmpeg, numpy, obsidian"/>
 

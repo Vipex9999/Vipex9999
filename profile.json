@@ -1,25 +1,33 @@
 {
   "_hilfe": [
     "Alle Inhalte des Profils stehen hier. Nach einer Änderung baut der Workflow automatisch neu (oder lokal: python generator/build.py).",
-    "projects.auto = true: jedes öffentliche eigene Repo bekommt automatisch eine Karte (neueste zuerst), Forks nur mit include_forks.",
-    "projects.pinned: diese Repos kommen zuerst, in genau dieser Reihenfolge, auch wenn sie Forks sind. tagline/meta/badge sind optional.",
-    "projects.hide: Repos, die nie als Karte erscheinen sollen. projects.max: höchstens so viele Karten.",
+    "projects.order = \"stars\": gezeigt werden die Repos mit den meisten Sternen. Bei gleich vielen Sternen kommen eigene Projekte vor Forks, danach das zuletzt bearbeitete.",
+    "projects.max: so viele Karten (2 = eine Reihe). projects.include_forks: ob Forks überhaupt mitspielen. projects.hide: Repos, die nie als Karte erscheinen.",
+    "projects.texts: eigene Texte für die Karte eines Repos (tagline/meta/badge, alles optional). Ohne Eintrag steht die GitHub-Beschreibung auf der Karte. Legt keine Reihenfolge fest.",
+    "Feste Reihenfolge statt Sterne: order = \"pinned\" und die Repos unter projects.pinned eintragen (gleicher Aufbau wie texts); mit auto = true folgen alle übrigen eigenen Repos.",
     "support: Knopf über dem Footer (url leer oder Block löschen = kein Knopf). command/arg/note sind die Texte darauf.",
     "Texte: *so* wird gold. Zeilen in whoami höchstens ca. 40 Zeichen, damit sie nicht ins ASCII-Objekt laufen."
   ],
   "login": "Vipex9999",
   "name": "VpexZ",
   "projects": {
-    "auto": true,
-    "include_forks": false,
-    "max": 6,
-    "hide": ["Vipex9999"],
-    "pinned": [
+    "order": "stars",
+    "max": 2,
+    "include_forks": true,
+    "hide": [
+      "Vipex9999"
+    ],
+    "texts": [
       {
         "repo": "void-code",
         "tagline": "T3 Code, souped up: an extension system and a built-in Token Optimizer for Claude Code. Rebuilt and tested on every stable release.",
         "badge": "own project",
         "meta": "built on t3code · windows x64"
+      },
+      {
+        "repo": "SweepTok",
+        "tagline": "Clean up your Windows PC one card at a time: scroll through what takes up space, mark what can go, confirm once.",
+        "meta": "windows · single exe"
       },
       {
         "repo": "capri-desktop",
@@ -44,10 +52,41 @@
     "so waste it *sparingly.*"
   ],
   "stack": {
-    "lang/": ["python", "kotlin", "typescript", "javascript", "java", "c++", "c#", "gdscript"],
-    "engines/": ["godot 4", "unity", "webgl2", "electron"],
-    "builds/": ["desktop apps", "android", "minecraft mods", "games", "wallpapers"],
-    "ai/": ["claude code", "agents", "mcp", "token optimizer"],
-    "tools/": ["git", "github actions", "ffmpeg", "numpy", "obsidian"]
+    "lang/": [
+      "python",
+      "kotlin",
+      "typescript",
+      "javascript",
+      "java",
+      "c++",
+      "c#",
+      "gdscript"
+    ],
+    "engines/": [
+      "godot 4",
+      "unity",
+      "webgl2",
+      "electron"
+    ],
+    "builds/": [
+      "desktop apps",
+      "android",
+      "minecraft mods",
+      "games",
+      "wallpapers"
+    ],
+    "ai/": [
+      "claude code",
+      "agents",
+      "mcp",
+      "token optimizer"
+    ],
+    "tools/": [
+      "git",
+      "github actions",
+      "ffmpeg",
+      "numpy",
+      "obsidian"
+    ]
   }
 }

@@ -66,16 +66,35 @@ def header_pages(public_names):
 
 
 def select_projects(repos):
-    """Karten-Auswahl: erst 'pinned' (feste Reihenfolge), dann automatisch alle übrigen eigenen Repos."""
+    """Karten-Auswahl.
+
+    order "stars": die Repos mit den meisten Sternen; bei Gleichstand eigene Projekte vor Forks, dann das
+    zuletzt bearbeitete. 'texts' liefert dabei nur die Texte der Karten, keine Reihenfolge.
+    order "pinned" (Standard): erst 'pinned' in fester Reihenfolge, dann automatisch alle übrigen eigenen Repos.
+    """
     pc = CFG.get("projects", {})
     hide = {h.lower() for h in pc.get("hide", [])}
+    texts = {t["repo"].lower(): t for t in pc.get("texts", []) + pc.get("pinned", [])}
+
+    def card(r):
+        t = texts.get(r["name"].lower(), {})
+        return dict(r, tagline=t.get("tagline") or r["description"] or "no description yet.",
+                    meta=t.get("meta"), badge=t.get("badge"))
+
+    if pc.get("order", "pinned") == "stars":
+        pool = [r for r in repos.values()          # schon nach letztem Push sortiert
+                if r["name"].lower() not in hide and (not r["fork"] or pc.get("include_forks", False))]
+        # sorted() ist stabil: bei gleichen Sternen und gleicher Art bleibt "zuletzt bearbeitet zuerst".
+        pool = sorted(pool, key=lambda r: (-(r.get("stars") or 0), bool(r["fork"])))
+        return [card(r) for r in pool[: pc.get("max", 6)]]
+
     chosen, seen = [], set()
     for p in pc.get("pinned", []):
         r = repos.get(p["repo"])
         if not r:
             print(f"übersprungen (nicht öffentlich/gefunden): {p['repo']}")
             continue
-        chosen.append(dict(r, tagline=p.get("tagline") or r["description"], meta=p.get("meta"), badge=p.get("badge")))
+        chosen.append(card(r))
         seen.add(r["name"].lower())
     if pc.get("auto", True):
         for r in repos.values():          # schon nach letztem Push sortiert
@@ -83,7 +102,7 @@ def select_projects(repos):
                 continue
             if r["fork"] and not pc.get("include_forks", False):
                 continue
-            chosen.append(dict(r, tagline=r["description"] or "no description yet.", meta=None, badge=None))
+            chosen.append(card(r))
             seen.add(r["name"].lower())
     return chosen[: pc.get("max", 6)]
 
